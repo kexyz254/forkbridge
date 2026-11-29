@@ -7,6 +7,25 @@
     "schema_version":{"const":1},
     "status":{"enum":["verified","regression","conflict","inconclusive","error"]},
     "reason":{"type":"string"},
+    "resolution_oid":{"$ref":"#/$defs/oid"},
+    "conflict_details":{
+      "type":"object",
+      "required":["available","total","records"],
+      "properties":{
+        "available":{"type":"boolean"},
+        "total":{"type":["integer","null"],"minimum":1},
+        "staged_paths":{"type":"array","maxItems":32,"items":{"type":"string","maxLength":512}},
+        "records":{"type":"array","maxItems":32,"items":{
+          "type":"object",
+          "required":["kind","paths","omitted_paths"],
+          "properties":{
+            "kind":{"enum":["content","binary","add_add","modify_delete","rename_delete","rename_rename","file_directory","directory_rename","other"]},
+            "paths":{"type":"array","maxItems":8,"items":{"type":"string","maxLength":512}},
+            "omitted_paths":{"type":"integer","minimum":0}
+          }
+        }}
+      }
+    },
     "fork_oid":{"$ref":"#/$defs/oid"},
     "upstream_oid":{"$ref":"#/$defs/oid"},
     "merge_base_oid":{"anyOf":[{"$ref":"#/$defs/oid"},{"type":"null"}]},

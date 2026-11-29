@@ -16,6 +16,8 @@ inputs:
   contracts:
     description: File containing verification contracts from a trusted policy source.
     required: true
+  resolution:
+    description: Optional local merge commit whose parents are fork and upstream, in that order.
 outputs:
   status:
     description: ForkBridge verification status.
@@ -33,5 +35,6 @@ runs:
         FORKBRIDGE_REPO: ${{ inputs.repository }}
         FORKBRIDGE_FORK: ${{ inputs.fork }}
         FORKBRIDGE_UPSTREAM: ${{ inputs.upstream }}
+        FORKBRIDGE_RESOLUTION: ${{ inputs.resolution }}
         FORKBRIDGE_CONTRACTS: ${{ inputs.contracts }}
       run: python -P -m forkbridge.action

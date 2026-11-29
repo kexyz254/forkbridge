@@ -3,10 +3,11 @@
 import argparse
 from pathlib import Path
 import re
-from typing import Any
+from typing import Any, Literal
 
 from . import __version__
 from .core import VerificationError, load_contracts, verify
+from .reporting import summarize
 
 COMMIT_ID = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 
@@ -41,14 +42,20 @@ def main() -> None:
     )
 
     @server.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=False))
-    def verify_merge(fork_oid: str, upstream_oid: str) -> dict[str, Any]:
-        """Compare full local commit IDs and return the ForkBridge JSON evidence report."""
-        if not COMMIT_ID.fullmatch(fork_oid) or not COMMIT_ID.fullmatch(upstream_oid):
-            return {"schema_version": 1, "status": "error", "reason": "expected full Git commit IDs"}
-        try:
-            return verify(repo, fork_oid, upstream_oid, policy)
-        except (VerificationError, OSError, UnicodeError, ValueError, RecursionError):
-            return {"schema_version": 1, "status": "error", "reason": "verification failed"}
+    def verify_merge(
+        fork_oid: str, upstream_oid: str, resolution_oid: str | None = None,
+        detail: Literal["full", "summary"] = "full",
+    ) -> dict[str, Any]:
+        """Check full local commit IDs. Request summary detail for a bounded response without paths."""
+        commit_ids = (fork_oid, upstream_oid) if resolution_oid is None else (fork_oid, upstream_oid, resolution_oid)
+        if not all(COMMIT_ID.fullmatch(commit) for commit in commit_ids):
+            result = {"schema_version": 1, "status": "error", "reason": "expected full Git commit IDs"}
+        else:
+            try:
+                result = verify(repo, fork_oid, upstream_oid, policy, resolution=resolution_oid)
+            except (VerificationError, OSError, UnicodeError, ValueError, RecursionError):
+                result = {"schema_version": 1, "status": "error", "reason": "verification failed"}
+        return summarize(result) if detail == "summary" else result
 
     server.run(transport="stdio")
 

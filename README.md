@@ -62,7 +62,7 @@ jobs:
         run: |
           git fetch --no-tags "$UPSTREAM_URL" "$UPSTREAM_REF:refs/forkbridge/upstream"
           git show HEAD:.github/forkbridge.json > "$RUNNER_TEMP/forkbridge-policy.json"
-      - uses: kexyz254/forkbridge@v0.3.0
+      - uses: kexyz254/forkbridge@v0.4.0
         id: verify
         with:
           fork: HEAD
@@ -76,6 +76,19 @@ jobs:
 ```
 
 The action fails the job for regressions, merge conflicts, inconclusive results and errors. Open the uploaded report to see the commit IDs and per-contract evidence. On self-hosted runners, use the action with a trusted local checkout and Python 3.11+ and Git 2.38+ on the path.
+
+## Review conflicts and recheck a resolution
+
+If Git reports a conflict, the JSON report includes structured conflict records with paths and kinds when Git supplies them. The Action also writes a short job summary with the verdict, commit IDs, findings, and a next step.
+
+Resolve the merge on a review branch through your normal Git workflow. Point ForkBridge at the resulting merge commit to check the resolution against the same policy.
+
+```sh
+forkbridge verify --repo . --fork FORK_COMMIT --upstream UPSTREAM_COMMIT \
+  --contracts /path/to/trusted-policy.json --resolution RESOLUTION_COMMIT
+```
+
+The first parent must be the selected fork commit and the second must be the selected upstream commit. Fetch or reference all three commits locally. The result describes the policy checks on the resolution tree. Review its full diff and run normal CI before merging. In the GitHub Action, pass the same merge commit as the optional `resolution` input.
 
 ## Agent and CI protocol
 
@@ -91,6 +104,8 @@ The action fails the job for regressions, merge conflicts, inconclusive results 
 
 ForkBridge never fetches remote upstream refs itself, pushes, merges into the source repository, or executes contract commands. It uses a temporary bare mirror and native Git merge-tree. It may read committed secrets in the selected files, but reports only identifiers, paths and verdicts, not file contents. Contract literals and paths are not intended for secrets.
 
+For a smaller response, add `--summary` to `verify`. It retains the verdict, commit IDs, contract counts, up to ten findings, and a machine-readable next action. The summary leaves out file paths and policy values. See the [full report schema](docs/report.schema.json) and [summary schema](docs/summary.schema.json).
+
 ## Connect an MCP client
 
 Install the optional MCP adapter with `python -m pip install "forkbridge[mcp]"`. In your client's local stdio server configuration, set the command to the absolute path of the installed `forkbridge-mcp` executable and pass these arguments.
@@ -102,7 +117,7 @@ Install the optional MCP adapter with `python -m pip install "forkbridge[mcp]"`.
 }
 ```
 
-The server exposes `verify_merge(fork_oid, upstream_oid)` and returns the same structured evidence as the CLI. Both arguments are full Git commit IDs already present in the configured checkout. The operator selects the one checkout and the policy file outside it at startup. Run the server with a trusted local repository and complete history.
+The server exposes `verify_merge(fork_oid, upstream_oid)` and returns the same structured evidence as the CLI. Pass `detail: "summary"` to limit context or `resolution_oid` to verify an existing merge commit. Both arguments are full Git commit IDs already present in the configured checkout. The operator selects the one checkout and the policy file outside it at startup. Run the server with a trusted local repository and complete history.
 
 ## Try the regression demo
 
