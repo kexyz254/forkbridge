@@ -129,7 +129,7 @@ cd forkbridge
 python examples/demo.py
 ```
 
-This generates a synthetic Git fork whose upstream change merges cleanly yet disables a required feature. Expected exit status: `10`. The example prints the full JSON report. The [yt-dlp case study](docs/case-study.md) replays two updates from a real upstream history. If you try ForkBridge on your own fork, [share your first result](https://github.com/kexyz254/forkbridge/issues/3).
+This generates a synthetic Git fork whose upstream change merges cleanly yet disables a required feature. Expected exit status: `10`. The example prints the full JSON report. The [trading-platform case study](docs/trading-platform-case-study.md) reproduces a real branch conflict, rechecks a scratch resolution, and links to the first live CI run. The [yt-dlp case study](docs/case-study.md) replays two updates from a separate upstream history. If you try ForkBridge on your own fork, [share your first result](https://github.com/kexyz254/forkbridge/issues/3).
 
 ## Development
 
