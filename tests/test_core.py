@@ -132,3 +132,36 @@ def test_report_schema(history):
     schema = json.loads((Path(__file__).resolve().parents[1] / "docs/report.schema.json").read_text())
     for report in (verify(repo, "main", "upstream", config), {"schema_version": 1, "status": "error", "reason": "invalid"}):
         jsonschema.validate(report, schema)
+
+
+@pytest.mark.parametrize(
+    ("mode", "expected", "exit_code"),
+    [
+        ("unchanged", "verified", 0),
+        ("regression", "regression", 10),
+        ("invalid", "error", 2),
+    ],
+)
+def test_action_outputs(history, tmp_path, mode, expected, exit_code):
+    from forkbridge.action import main as action_main
+    from pytest import MonkeyPatch
+
+    repo, policy = history
+    if mode == "regression":
+        update(repo, '{"enabled": false}')
+    if mode == "invalid":
+        policy.unlink()
+    output = tmp_path / "github-output"
+    with MonkeyPatch.context() as env:
+        env.setenv("PYTHONPATH", str(Path(__file__).resolve().parents[1] / "src"))
+        env.setenv("FORKBRIDGE_REPO", str(repo))
+        env.setenv("FORKBRIDGE_FORK", "main")
+        env.setenv("FORKBRIDGE_UPSTREAM", "upstream")
+        env.setenv("FORKBRIDGE_CONTRACTS", str(policy))
+        env.setenv("RUNNER_TEMP", str(tmp_path))
+        env.setenv("GITHUB_OUTPUT", str(output))
+        assert action_main() == exit_code
+
+    outputs = dict(line.split("=", 1) for line in output.read_text().splitlines())
+    assert outputs["status"] == expected
+    assert json.loads(Path(outputs["report"]).read_bytes())["status"] == expected

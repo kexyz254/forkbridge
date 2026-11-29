@@ -2,7 +2,7 @@
 
 **A clean merge is not evidence that your fork still meets its requirements.**
 
-ForkBridge is an experimental, dependency-free CLI that checks explicit file and configuration contracts against both a Git fork and a hypothetical upstream merge. It reports reproducible evidence for humans, CI pipelines and AI coding agents, without checking out or executing project code.
+ForkBridge is a dependency-free CLI and GitHub Action that checks explicit file and configuration contracts against both a Git fork and a hypothetical upstream merge. It reports reproducible evidence for humans, CI pipelines and AI coding agents, without checking out or executing project code.
 
 ## Quick start
 
@@ -26,6 +26,49 @@ The contract file is external policy: do not allow the candidate update to rewri
 | `contains` | UTF-8 file contains a literal string |
 | `sha256` | Exact file bytes match a SHA-256 digest |
 | `json_equals` | JSON pointer resolves to the expected typed JSON value (numbers use Python JSON representation) |
+
+## Run in GitHub Actions
+
+This workflow checks upstream on demand from your fork's default branch. Set the two upstream values for your project, and commit a contract file at `.github/forkbridge.json` on your fork. Policy comes from the selected fork commit.
+
+```yaml
+name: Verify upstream update
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      UPSTREAM_URL: https://github.com/UPSTREAM_OWNER/UPSTREAM_REPO.git
+      UPSTREAM_REF: refs/heads/main
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.11'
+      - name: Fetch upstream and extract the fork policy
+        run: |
+          git fetch --no-tags "$UPSTREAM_URL" "$UPSTREAM_REF:refs/forkbridge/upstream"
+          git show HEAD:.github/forkbridge.json > "$RUNNER_TEMP/forkbridge-policy.json"
+      - uses: kexyz254/forkbridge@v0.2.0
+        id: verify
+        with:
+          fork: HEAD
+          upstream: refs/forkbridge/upstream
+          contracts: ${{ runner.temp }}/forkbridge-policy.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always() && steps.verify.outputs.report != ''
+        with:
+          name: forkbridge-report
+          path: ${{ steps.verify.outputs.report }}
+```
+
+The action fails the job for regressions, merge conflicts, inconclusive results and errors. Open the uploaded report to see the commit IDs and per-contract evidence. On self-hosted runners, use the action with a trusted local checkout and Python 3.11+ and Git 2.38+ on the path.
 
 ## Agent and CI protocol
 
@@ -58,6 +101,6 @@ pytest -q
 
 ## Boundaries
 
-This is a **0.1.0 prototype**, not a security certification or a behavior-testing system. It checks committed content only; no runtime tests, dependency analysis, network fetching, automatic remediation, GitHub Marketplace listing, or MCP server yet. The candidate merge uses native default Git semantics in a disposable mirror; custom merge drivers and local configuration may yield a different result in an actual merge. Trusted local repositories only; use OS/container isolation when processing untrusted repositories. Timeouts and blob/config limits are not a complete resource-exhaustion defense. Shallow/partial histories, large repositories, non-UTF-8 paths and exotic Git layouts may fail or be inconclusive. Linux has been tested locally; CI is configured for Windows and macOS, but those runs are not yet verified.
+ForkBridge 0.2 checks committed content using static policies. Runtime behavior, dependency analysis, automatic remediation and MCP are outside the current release. The candidate merge uses native default Git semantics in a disposable mirror; custom merge drivers and local configuration may yield a different result in an actual merge. Trusted local repositories only; use OS/container isolation when processing untrusted repositories. Timeouts and blob/config limits are not a complete resource-exhaustion defense. Shallow/partial histories, large repositories, non-UTF-8 paths and exotic Git layouts may fail or be inconclusive. CI tests the CLI on Linux, Windows and macOS, and exercises the Action and Python distributions on Linux.
 
 See [security](SECURITY.md), [contributing](CONTRIBUTING.md), [protocol](docs/protocol.md), and [roadmap](docs/ROADMAP.md). Apache-2.0 licensed. No affiliation with GitHub.

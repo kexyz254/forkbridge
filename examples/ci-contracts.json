@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "contracts": [
+    {"id": "license-file", "kind": "exists", "path": "LICENSE"}
+  ]
+}

@@ -1,0 +1,37 @@
+name: ForkBridge
+description: Check whether a proposed upstream merge preserves your fork's file and configuration requirements.
+branding:
+  icon: git-merge
+  color: blue
+inputs:
+  repository:
+    description: Path to a trusted local checkout with complete Git history.
+    default: '.'
+  fork:
+    description: Fork commit or ref.
+    required: true
+  upstream:
+    description: Upstream commit or ref already present in the checkout.
+    required: true
+  contracts:
+    description: File containing verification contracts from a trusted policy source.
+    required: true
+outputs:
+  status:
+    description: ForkBridge verification status.
+    value: ${{ steps.verify.outputs.status }}
+  report:
+    description: Absolute path to the JSON report on the runner.
+    value: ${{ steps.verify.outputs.report }}
+runs:
+  using: composite
+  steps:
+    - id: verify
+      shell: bash
+      env:
+        PYTHONPATH: ${{ github.action_path }}/src
+        FORKBRIDGE_REPO: ${{ inputs.repository }}
+        FORKBRIDGE_FORK: ${{ inputs.fork }}
+        FORKBRIDGE_UPSTREAM: ${{ inputs.upstream }}
+        FORKBRIDGE_CONTRACTS: ${{ inputs.contracts }}
+      run: python -P -m forkbridge.action
