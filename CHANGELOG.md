@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- Add an optional local MCP server that compares commit IDs under an operator-provided policy.
+- Document a reproducible yt-dlp and youtube-dl case study.
+- Prepare a PyPI trusted publishing workflow for GitHub release assets.
+
 ## 0.2.0
 
 - Add a composite GitHub Action with a JSON report path, machine-readable status and fail-closed exit codes.

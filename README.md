@@ -6,6 +6,8 @@ ForkBridge is a dependency-free CLI and GitHub Action that checks explicit file 
 
 ## Quick start
 
+Download the wheel from [GitHub Releases](https://github.com/kexyz254/forkbridge/releases) and install it with `python -m pip install /path/to/downloaded-wheel.whl`. Use the commands below from a source checkout to install and verify.
+
 Requires Python 3.11+ and Git 2.38+ with `merge-tree --write-tree` support. Use a trusted local repository with complete history and both refs already available.
 
 ```sh
@@ -55,7 +57,7 @@ jobs:
         run: |
           git fetch --no-tags "$UPSTREAM_URL" "$UPSTREAM_REF:refs/forkbridge/upstream"
           git show HEAD:.github/forkbridge.json > "$RUNNER_TEMP/forkbridge-policy.json"
-      - uses: kexyz254/forkbridge@v0.2.0
+      - uses: kexyz254/forkbridge@v0.3.0
         id: verify
         with:
           fork: HEAD
@@ -84,23 +86,36 @@ The action fails the job for regressions, merge conflicts, inconclusive results 
 
 ForkBridge never fetches remote upstream refs itself, pushes, merges into the source repository, or executes contract commands. It uses a temporary bare mirror and native Git merge-tree. It may read committed secrets in the selected files, but reports only identifiers, paths and verdicts, not file contents. Contract literals and paths are not intended for secrets.
 
+## Connect an MCP client
+
+Install the optional MCP adapter from a checkout with `python -m pip install '.[mcp]'`. In your client's local stdio server configuration, set the command to the absolute path of the installed `forkbridge-mcp` executable and pass these arguments.
+
+```json
+{
+  "command": "/absolute/path/to/forkbridge-mcp",
+  "args": ["--repo", "/path/to/local/fork", "--contracts", "/path/to/trusted/policy.json"]
+}
+```
+
+The server exposes `verify_merge(fork_oid, upstream_oid)` and returns the same structured evidence as the CLI. Both arguments are full Git commit IDs already present in the configured checkout. The operator selects the one checkout and the policy file outside it at startup. Run the server with a trusted local repository and complete history.
+
 ## See the difference
 
 ```sh
 python examples/demo.py
 ```
 
-This generates a synthetic Git fork whose upstream change merges cleanly yet disables a required feature. Expected exit status: `10`. The example prints the full JSON report.
+This generates a synthetic Git fork whose upstream change merges cleanly yet disables a required feature. Expected exit status: `10`. The example prints the full JSON report. The [yt-dlp case study](docs/case-study.md) replays two updates from a real upstream history.
 
 ## Development
 
 ```sh
-python -m pip install -e '.[test]'
+python -m pip install -e '.[test,mcp]'
 pytest -q
 ```
 
 ## Boundaries
 
-ForkBridge 0.2 checks committed content using static policies. Runtime behavior, dependency analysis, automatic remediation and MCP are outside the current release. The candidate merge uses native default Git semantics in a disposable mirror; custom merge drivers and local configuration may yield a different result in an actual merge. Trusted local repositories only; use OS/container isolation when processing untrusted repositories. Timeouts and blob/config limits are not a complete resource-exhaustion defense. Shallow/partial histories, large repositories, non-UTF-8 paths and exotic Git layouts may fail or be inconclusive. CI tests the CLI on Linux, Windows and macOS, and exercises the Action and Python distributions on Linux.
+ForkBridge checks committed content using static policies. Runtime behavior, dependency analysis and automatic remediation are outside the current release. The candidate merge uses native default Git semantics in a disposable mirror; custom merge drivers and local configuration may yield a different result in an actual merge. Trusted local repositories only; use OS/container isolation when processing untrusted repositories. Timeouts and blob/config limits are not a complete resource-exhaustion defense. Shallow/partial histories, large repositories, non-UTF-8 paths and exotic Git layouts may fail or be inconclusive. CI tests the CLI and MCP adapter on Linux, Windows and macOS, and exercises the Action and Python distributions on Linux.
 
-See [security](SECURITY.md), [contributing](CONTRIBUTING.md), [protocol](docs/protocol.md), and [roadmap](docs/ROADMAP.md). Apache-2.0 licensed. No affiliation with GitHub.
+See [security](SECURITY.md), [contributing](CONTRIBUTING.md), [protocol](docs/protocol.md), [roadmap](docs/ROADMAP.md), and [publishing](docs/distribution.md). Apache-2.0 licensed. No affiliation with GitHub.

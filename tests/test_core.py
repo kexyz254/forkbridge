@@ -165,3 +165,36 @@ def test_action_outputs(history, tmp_path, mode, expected, exit_code):
     outputs = dict(line.split("=", 1) for line in output.read_text().splitlines())
     assert outputs["status"] == expected
     assert json.loads(Path(outputs["report"]).read_bytes())["status"] == expected
+
+
+def test_mcp_stdio_verification(history):
+    import asyncio
+    import sys
+
+    mcp = pytest.importorskip("mcp")
+    from mcp.client import Client
+
+    repo, policy = history
+    update(repo, '{"enabled": false}')
+    fork_oid = g(repo, "rev-parse", "main")
+    upstream_oid = g(repo, "rev-parse", "upstream")
+    expected = verify(repo, fork_oid, upstream_oid, policy)
+
+    async def call_tools():
+        params = mcp.StdioServerParameters(
+            command=sys.executable,
+            args=["-P", "-m", "forkbridge.mcp_server", "--repo", str(repo), "--contracts", str(policy)],
+            env={"PYTHONPATH": str(Path(__file__).resolve().parents[1] / "src")},
+        )
+        async with Client(params, read_timeout_seconds=30) as client:
+            tools = (await client.list_tools()).tools
+            assert [tool.name for tool in tools] == ["verify_merge"]
+            assert tools[0].annotations.read_only_hint is True
+            assert set(tools[0].input_schema["properties"]) == {"fork_oid", "upstream_oid"}
+            result = await client.call_tool("verify_merge", {"fork_oid": fork_oid, "upstream_oid": upstream_oid})
+            assert not result.is_error
+            assert result.structured_content == expected
+            invalid = await client.call_tool("verify_merge", {"fork_oid": "HEAD", "upstream_oid": upstream_oid})
+            assert invalid.structured_content["status"] == "error"
+
+    asyncio.run(call_tools())
