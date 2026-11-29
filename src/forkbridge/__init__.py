@@ -1,2 +1,2 @@
-"""Evidence-first fork contract verification."""
+"""Evidence-first verification for Git forks."""
 __version__ = "0.1.0"
