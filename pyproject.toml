@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "forkbridge"
+version = "0.1.0"
+description = "Evidence-first contract verification for Git forks and upstream updates"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+keywords = ["git", "fork", "contracts", "ci", "agents"]
+dependencies = []
+
+[project.scripts]
+forkbridge = "forkbridge.cli:main"
+
+[project.optional-dependencies]
+test = ["pytest>=8", "jsonschema>=4"]
+
+[project.urls]
+Repository = "https://github.com/kexyz254/forkbridge"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]

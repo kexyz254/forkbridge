@@ -1,0 +1,20 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "title":"ForkBridge verification report v1",
+  "type":"object",
+  "required":["schema_version","status"],
+  "properties":{
+    "schema_version":{"const":1},
+    "status":{"enum":["verified","regression","conflict","inconclusive","error"]},
+    "reason":{"type":"string"},
+    "fork_oid":{"$ref":"#/$defs/oid"},
+    "upstream_oid":{"$ref":"#/$defs/oid"},
+    "merge_base_oid":{"anyOf":[{"$ref":"#/$defs/oid"},{"type":"null"}]},
+    "candidate_tree_oid":{"anyOf":[{"$ref":"#/$defs/oid"},{"type":"null"}]},
+    "contracts_sha256":{"type":"string","pattern":"^[a-f0-9]{64}$"},
+    "limitations":{"type":"array","items":{"type":"string"}},
+    "contracts":{"type":"array","items":{"type":"object","required":["id","kind","path","baseline","candidate","status"],"properties":{"id":{"type":"string"},"kind":{"enum":["exists","contains","sha256","json_equals"]},"path":{"type":"string"},"baseline":{"$ref":"#/$defs/evidence"},"candidate":{"$ref":"#/$defs/evidence"},"status":{"enum":["preserved","regression","inconclusive"]}}}}
+  },
+  "allOf":[{"if":{"properties":{"status":{"const":"error"}}},"then":{"required":["reason"]},"else":{"required":["fork_oid","upstream_oid","merge_base_oid","candidate_tree_oid","contracts_sha256","contracts","limitations"]}}],
+  "$defs":{"oid":{"type":"string","pattern":"^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},"evidence":{"type":"object","required":["state","blob_oid","reason"],"properties":{"state":{"enum":["pass","fail","unknown"]},"blob_oid":{"anyOf":[{"$ref":"#/$defs/oid"},{"type":"null"}]},"reason":{"type":"string"}}}}
+}

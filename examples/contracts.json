@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "contracts": [
+    {"id": "sqlite-enabled", "kind": "json_equals", "path": "config.json", "pointer": "/database/sqlite", "value": true},
+    {"id": "fork-notice", "kind": "contains", "path": "README.md", "value": "Custom deployment"}
+  ]
+}
