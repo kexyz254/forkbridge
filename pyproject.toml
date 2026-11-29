@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "forkbridge"
-version = "0.2.0"
+version = "0.3.0"
 description = "Evidence-first contract verification for Git forks and upstream updates"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -14,9 +14,11 @@ dependencies = []
 
 [project.scripts]
 forkbridge = "forkbridge.cli:main"
+forkbridge-mcp = "forkbridge.mcp_server:main"
 
 [project.optional-dependencies]
 test = ["pytest>=8", "jsonschema>=4"]
+mcp = ["mcp>=2.3,<3"]
 
 [project.urls]
 Repository = "https://github.com/kexyz254/forkbridge"
