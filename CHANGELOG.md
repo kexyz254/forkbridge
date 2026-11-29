@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0
+
+- Include structured Git conflict records in the JSON report and a readable verdict in the GitHub Actions job summary.
+- Recheck an existing resolution merge commit against the exact fork and upstream parents from the requested comparison.
+- Offer a bounded, path-free report with stable next actions through the CLI and MCP.
+- Restrict verifier Git processes to the local file protocol, disable lazy remote fetches and replace refs, and remove input values from argument and duplicate-key errors.
+
 ## 0.3.0
 
 - Add an optional local MCP server that compares commit IDs under an operator-provided policy.

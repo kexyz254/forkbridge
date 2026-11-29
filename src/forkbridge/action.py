@@ -8,6 +8,7 @@ import sys
 from tempfile import NamedTemporaryFile
 
 from .core import EXIT
+from .reporting import render_markdown
 
 
 def main() -> int:
@@ -19,6 +20,10 @@ def main() -> int:
         ("contracts", "CONTRACTS"),
     ):
         command.append(f"--{flag}={os.environ[f'FORKBRIDGE_{key}']}")
+
+    resolution = os.environ.get("FORKBRIDGE_RESOLUTION")
+    if resolution:
+        command.append(f"--resolution={resolution}")
 
     with NamedTemporaryFile(
         dir=os.environ["RUNNER_TEMP"], prefix="forkbridge-", suffix=".json", delete=False
@@ -32,13 +37,18 @@ def main() -> int:
             raise ValueError("invalid verifier result")
     except (KeyError, TypeError, ValueError):
         status = "error"
+        payload = {"schema_version": 1, "status": status, "reason": "invalid_verifier_output"}
         path.write_text(
-            json.dumps({"schema_version": 1, "status": status, "reason": "invalid_verifier_output"}),
+            json.dumps(payload),
             encoding="utf-8",
         )
 
     with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8", newline="\n") as output:
         output.write(f"status={status}\nreport={path}\n")
+    step_summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if step_summary:
+        with Path(step_summary).open("a", encoding="utf-8") as summary:
+            summary.write(render_markdown(payload))
     print(f"ForkBridge status: {status}")
     return EXIT[status]
 

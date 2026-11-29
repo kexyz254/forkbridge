@@ -9,6 +9,8 @@ import subprocess
 import tempfile
 from typing import Any
 
+from .conflicts import parse_conflicts
+
 MAX_BLOB = 2 * 1024 * 1024
 MAX_CONFIG = 256 * 1024
 MAX_CONTRACTS = 256
@@ -27,7 +29,7 @@ def _unique(pairs):
     result = {}
     for key, value in pairs:
         if key in result:
-            raise ValueError("duplicate JSON key: " + key)
+            raise ValueError("duplicate JSON key")
         result[key] = value
     return result
 
@@ -86,7 +88,8 @@ def _git_env():
     # Remove Git environment overrides and disable user/system config.
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith("GIT_")}
     env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull,
-               GIT_TERMINAL_PROMPT="0", GIT_OPTIONAL_LOCKS="0", LC_ALL="C")
+               GIT_TERMINAL_PROMPT="0", GIT_OPTIONAL_LOCKS="0", GIT_ALLOW_PROTOCOL="file",
+               GIT_NO_LAZY_FETCH="1", GIT_NO_REPLACE_OBJECTS="1", LC_ALL="C")
     return env
 
 
@@ -172,7 +175,9 @@ def evaluate(repo, tree, c):
         return dict(evidence, reason=str(exc) if isinstance(exc, Unknown) else "invalid_or_unsupported_content")
 
 
-def verify(repo: Path, fork: str, upstream: str, config: Path) -> dict[str, Any]:
+def verify(
+    repo: Path, fork: str, upstream: str, config: Path, *, resolution: str | None = None
+) -> dict[str, Any]:
     contracts, digest = load_contracts(config)
     source = repo.resolve(strict=True)
     if not source.is_dir():
@@ -191,11 +196,21 @@ def verify(repo: Path, fork: str, upstream: str, config: Path) -> dict[str, Any]
         if base.returncode == 1:
             report["reason"] = "unrelated_histories"
             return report
-        merged = git(mirror, "merge-tree", "--write-tree", a, b, allowed=(0, 1))
-        if merged.returncode == 1:
-            report.update(status="conflict", reason="git_merge_conflict")
-            return report
-        tree = merged.stdout.splitlines()[0].decode("ascii")
+        if resolution is None:
+            merged = git(mirror, "merge-tree", "--write-tree", "-z", a, b, allowed=(0, 1))
+            if merged.returncode == 1:
+                report.update(status="conflict", reason="git_merge_conflict",
+                              conflict_details=parse_conflicts(merged.stdout))
+                return report
+            tree = merged.stdout.partition(b"\0")[0].decode("ascii")
+        else:
+            resolved = oid(mirror, resolution)
+            parents = git(mirror, "show", "-s", "--format=%P", resolved).stdout.decode("ascii").split()
+            if parents != [a, b]:
+                report["reason"] = "resolution_parents_mismatch"
+                return report
+            tree = git(mirror, "rev-parse", resolved + "^{tree}").stdout.strip().decode("ascii")
+            report["resolution_oid"] = resolved
         if not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", tree):
             raise VerificationError("unexpected merge-tree output")
         report["candidate_tree_oid"] = tree

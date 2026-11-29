@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ForkBridge bounded verification summary v1",
+  "type": "object",
+  "required": ["schema_version", "format", "status", "verifier_version", "next_action", "contract_counts", "attention", "omitted_attention"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "format": {"const": "summary"},
+    "status": {"enum": ["verified", "regression", "conflict", "inconclusive", "error"]},
+    "verifier_version": {"type": "string"},
+    "next_action": {"enum": [
+      "continue_review", "review_failed_contracts", "resolve_merge_conflicts", "inspect_missing_evidence",
+      "correct_inputs_or_environment", "select_resolution_for_current_commits", "check_repository_history"
+    ]},
+    "fork_oid": {"$ref": "#/$defs/oid"},
+    "upstream_oid": {"$ref": "#/$defs/oid"},
+    "merge_base_oid": {"anyOf": [{"$ref": "#/$defs/oid"}, {"type": "null"}]},
+    "candidate_tree_oid": {"anyOf": [{"$ref": "#/$defs/oid"}, {"type": "null"}]},
+    "resolution_oid": {"$ref": "#/$defs/oid"},
+    "contracts_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "conflict_count": {"type": ["integer", "null"], "minimum": 1},
+    "contract_counts": {
+      "type": "object",
+      "required": ["preserved", "regression", "inconclusive"],
+      "properties": {
+        "preserved": {"$ref": "#/$defs/count"},
+        "regression": {"$ref": "#/$defs/count"},
+        "inconclusive": {"$ref": "#/$defs/count"}
+      }
+    },
+    "attention": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "required": ["id", "status", "baseline_state", "candidate_state"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"},
+          "status": {"enum": ["regression", "inconclusive"]},
+          "baseline_state": {"$ref": "#/$defs/state"},
+          "candidate_state": {"$ref": "#/$defs/state"}
+        }
+      }
+    },
+    "omitted_attention": {"$ref": "#/$defs/count"}
+  },
+  "$defs": {
+    "oid": {"type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"},
+    "count": {"type": "integer", "minimum": 0, "maximum": 256},
+    "state": {"enum": ["pass", "fail", "unknown"]}
+  }
+}
