@@ -1,8 +1,5 @@
 name: Publish to PyPI
 on:
-  push:
-    branches: [main]
-    paths: [.github/workflows/publish-pypi.yml]
   workflow_dispatch:
     inputs:
       tag:
@@ -12,7 +9,6 @@ on:
 permissions: {}
 jobs:
   prepare:
-    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message == 'Publish ForkBridge 0.3.0 to PyPI'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -23,7 +19,7 @@ jobs:
       - name: Download and verify release packages
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ inputs.tag || 'v0.3.0' }}
+          RELEASE_TAG: ${{ inputs.tag }}
         run: |
           if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+((a|b|rc)[0-9]+)?$ ]]; then
             echo "Expected a versioned release tag"
