@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0
+
+- Add a composite GitHub Action with a JSON report path, machine-readable status and fail-closed exit codes.
+- Build and validate the wheel and source distribution in CI and smoke-test the installed CLI and Action.
+
 ## 0.1.0 — prototype
 
 - Read-only candidate merge analysis in a temporary bare mirror.
