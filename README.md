@@ -4,15 +4,20 @@
 
 ForkBridge is a dependency-free CLI and GitHub Action that checks explicit file and configuration contracts against both a Git fork and a hypothetical upstream merge. It reports reproducible evidence for humans, CI pipelines and AI coding agents, without checking out or executing project code.
 
-## Quick start
+[PyPI package](https://pypi.org/project/forkbridge/) · [GitHub Marketplace](https://github.com/marketplace/actions/forkbridge) · [First-ten-maintainers pilot](https://github.com/kexyz254/forkbridge/issues/3)
 
-Download the wheel from [GitHub Releases](https://github.com/kexyz254/forkbridge/releases) and install it with `python -m pip install /path/to/downloaded-wheel.whl`. Use the commands below from a source checkout to install and verify.
+## Quick start
 
 Requires Python 3.11+ and Git 2.38+ with `merge-tree --write-tree` support. Use a trusted local repository with complete history and both refs already available.
 
 ```sh
-python -m pip install .
+python -m pip install forkbridge
 forkbridge capabilities
+```
+
+To verify a real fork, fetch the upstream ref and write a contract for one committed file or setting you depend on. Run ForkBridge with the policy file from your trusted fork or a separate directory.
+
+```sh
 forkbridge verify --repo /path/to/repo --fork HEAD --upstream upstream/main --contracts /path/to/contracts.json
 ```
 
@@ -88,7 +93,7 @@ ForkBridge never fetches remote upstream refs itself, pushes, merges into the so
 
 ## Connect an MCP client
 
-Install the optional MCP adapter from a checkout with `python -m pip install '.[mcp]'`. In your client's local stdio server configuration, set the command to the absolute path of the installed `forkbridge-mcp` executable and pass these arguments.
+Install the optional MCP adapter with `python -m pip install "forkbridge[mcp]"`. In your client's local stdio server configuration, set the command to the absolute path of the installed `forkbridge-mcp` executable and pass these arguments.
 
 ```json
 {
@@ -99,13 +104,17 @@ Install the optional MCP adapter from a checkout with `python -m pip install '.[
 
 The server exposes `verify_merge(fork_oid, upstream_oid)` and returns the same structured evidence as the CLI. Both arguments are full Git commit IDs already present in the configured checkout. The operator selects the one checkout and the policy file outside it at startup. Run the server with a trusted local repository and complete history.
 
-## See the difference
+## Try the regression demo
+
+With ForkBridge installed, clone the example and run it.
 
 ```sh
+git clone --depth 1 https://github.com/kexyz254/forkbridge.git
+cd forkbridge
 python examples/demo.py
 ```
 
-This generates a synthetic Git fork whose upstream change merges cleanly yet disables a required feature. Expected exit status: `10`. The example prints the full JSON report. The [yt-dlp case study](docs/case-study.md) replays two updates from a real upstream history.
+This generates a synthetic Git fork whose upstream change merges cleanly yet disables a required feature. Expected exit status: `10`. The example prints the full JSON report. The [yt-dlp case study](docs/case-study.md) replays two updates from a real upstream history. If you try ForkBridge on your own fork, [share your first result](https://github.com/kexyz254/forkbridge/issues/3).
 
 ## Development
 
