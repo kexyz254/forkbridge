@@ -77,6 +77,10 @@ jobs:
 
 The action fails the job for regressions, merge conflicts, inconclusive results and errors. Open the uploaded report to see the commit IDs and per-contract evidence. On self-hosted runners, use the action with a trusted local checkout and Python 3.11+ and Git 2.38+ on the path.
 
+## Review an upstream pull request
+
+The [PR review workflow](docs/pr-review.md) puts the ForkBridge verdict on the pull request and links to a readable summary and a SHA-pinned JSON report. The manual workflow above still works for rehearsals before a PR exists.
+
 ## Review conflicts and recheck a resolution
 
 If Git reports a conflict, the JSON report includes structured conflict records with paths and kinds when Git supplies them. The Action also writes a short job summary with the verdict, commit IDs, findings, and a next step.
