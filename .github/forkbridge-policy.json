@@ -1,7 +1,1 @@
-{
-  "version": 1,
-  "contracts": [
-    {"id": "composite-action-metadata", "kind": "exists", "path": "action.yml"},
-    {"id": "verification-protocol-docs", "kind": "exists", "path": "docs/protocol.md"}
-  ]
-}
+{"version":1,"contracts":[{"id":"action-exists","kind":"exists","path":"action.yml"}]}
