@@ -36,7 +36,7 @@ jobs:
       contents: read
       pull-requests: read
       statuses: write
-    uses: kexyz254/forkbridge/.github/workflows/pr-review.yml@767f2e4c9198f2e1b2eb11f14d89c2359cad29bf
+    uses: kexyz254/forkbridge/.github/workflows/pr-review.yml@1a332b191bf8095f859f02dd7a1f8e09f40f1fff
 ```
 
 Open or update an upstream-sync PR targeting that branch. In the PR checks, open **forkbridge/preflight** to see the verdict and download **forkbridge-pr-report**. Test it first on an update that preserves the requirement, then try it on a scratch PR that removes the file.
