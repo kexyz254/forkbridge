@@ -8,24 +8,35 @@ ForkBridge is a dependency-free CLI and GitHub Action that checks explicit file 
 
 ## Quick start
 
-Requires Python 3.11+ and Git 2.38+ with `merge-tree --write-tree` support. Use a trusted local repository with complete history and both refs already available.
+Requires Python 3.11+ and Git 2.38+ with `merge-tree --write-tree` support. Start in a trusted local checkout of your fork with complete history. Pick one tracked file your fork depends on, such as a workflow or config file.
 
 ```sh
 python -m pip install forkbridge
-forkbridge capabilities
 ```
 
-To verify a real fork, fetch the upstream ref and write a contract for one committed file or setting you depend on. Run ForkBridge with the policy file from your trusted fork or a separate directory.
-
-```sh
-forkbridge verify --repo /path/to/repo --fork HEAD --upstream upstream/main --contracts /path/to/contracts.json
-```
-
-The contract file is external policy: do not allow the candidate update to rewrite it. See [example contracts](examples/contracts.json) and [agent integration](AGENTS.md).
+Save this policy as `forkbridge-policy.json` outside your checkout. Replace `path/to/required-file` with the file's path relative to your repository root.
 
 ```json
-{"version":1,"contracts":[{"id":"sqlite-enabled","kind":"json_equals","path":"config.json","pointer":"/database/sqlite","value":true}]}
+{
+  "version": 1,
+  "contracts": [
+    {"id": "required-file", "kind": "exists", "path": "path/to/required-file"}
+  ]
+}
 ```
+
+From your fork checkout, check your current branch against the incoming update. Replace `UPSTREAM_URL`, `UPSTREAM_BRANCH`, and `/path/to/forkbridge-policy.json` with your upstream URL, branch name, and policy path. The fetch stores the incoming commit in a dedicated local ref. If the update already has a local branch or remote-tracking ref, skip the fetch and pass that ref to `--upstream`.
+
+```sh
+git fetch --no-tags UPSTREAM_URL +refs/heads/UPSTREAM_BRANCH:refs/forkbridge/pilot-upstream
+forkbridge verify --repo . --fork HEAD --upstream refs/forkbridge/pilot-upstream --contracts "/path/to/forkbridge-policy.json" --summary
+```
+
+Run the verification after the fetch succeeds. Read `status` and `next_action` in the JSON output. `verified` means the file is present in the proposed merge, `regression` means the policy failed on the candidate tree, and `conflict` means Git needs a resolution. A passing file check covers presence. Use normal CI to check behavior.
+
+If you get a verdict or get stuck, [share what happened in the pilot](https://github.com/kexyz254/forkbridge/issues/3). You can describe a private fork in general terms. If you want to try a known case first, [run the regression demo](#try-the-regression-demo).
+
+See [example contracts](examples/contracts.json) for stricter checks and [agent integration](AGENTS.md) for handling results in an agent.
 
 | Contract | What it verifies |
 | --- | --- |
