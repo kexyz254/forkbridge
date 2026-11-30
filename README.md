@@ -1,10 +1,20 @@
 # ForkBridge
 
-**A clean merge is not evidence that your fork still meets its requirements.**
+**Catch fork regressions before you merge upstream.**
 
-ForkBridge is a dependency-free CLI and GitHub Action that checks explicit file and configuration contracts against both a Git fork and a hypothetical upstream merge. It reports reproducible evidence for humans, CI pipelines and AI coding agents, without checking out or executing project code.
+An upstream change can merge cleanly and still remove a workflow your fork relies on or change a required setting. ForkBridge checks the proposed merge against rules you define and shows you what survived, what broke, or where Git needs a conflict resolved.
 
-[PyPI package](https://pypi.org/project/forkbridge/) · [GitHub Marketplace](https://github.com/marketplace/actions/forkbridge) · [First-ten-maintainers pilot](https://github.com/kexyz254/forkbridge/issues/3)
+[Run the demo](#try-the-regression-demo) · [Check your fork](#quick-start) · [Add a GitHub PR check](docs/pr-review.md) · [Connect an AI agent](AGENTS.md)
+
+```sh
+python -m pip install forkbridge
+```
+
+**See it catch a regression in this repository.** In [PR #6](https://github.com/kexyz254/forkbridge/pull/6), we deliberately removed the protocol documentation protected by our base branch policy. ForkBridge flagged the removal. Restoring the file produced a passing verdict on the new commit. [Inspect the failed run](https://github.com/kexyz254/forkbridge/actions/runs/46386755548) · [Inspect the passing run](https://github.com/kexyz254/forkbridge/actions/runs/46386867221)
+
+Reviewers get a readable verdict and findings in GitHub. Agents and CI get versioned JSON, fixed exit codes, and the exact commits checked. Local verification needs no model API key and runs without checking out or executing candidate code.
+
+[PyPI](https://pypi.org/project/forkbridge/) · [GitHub Marketplace](https://github.com/marketplace/actions/forkbridge) · [Get help checking your first upstream update](https://github.com/kexyz254/forkbridge/issues/3)
 
 ## Quick start
 
