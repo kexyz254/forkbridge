@@ -1,0 +1,126 @@
+name: ForkBridge PR Review
+
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  verify:
+    if: github.event_name == 'pull_request_target' && github.event.pull_request.base.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      verdict: ${{ steps.review.outputs.status }}
+    steps:
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.11'
+      - name: Fetch exact PR objects and read policy from base
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$GITHUB_SERVER_URL" == https://github.com ]]
+          [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]
+          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]
+
+          repo="$RUNNER_TEMP/forkbridge-pr.git"
+          git init --bare --template= "$repo"
+          credential=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          printf '::add-mask::%s\n' "$credential"
+          GIT_ALLOW_PROTOCOL=https GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=1 \
+            GIT_CONFIG_KEY_0=http.https://github.com/.extraheader \
+            GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $credential" \
+            git -C "$repo" fetch --no-tags --no-recurse-submodules \
+              "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" \
+              "$BASE_SHA:refs/heads/base" "refs/pull/$PR_NUMBER/head:refs/heads/candidate"
+          unset credential
+
+          if [[ "$(git -C "$repo" rev-parse refs/heads/base)" != "$BASE_SHA" ||
+                "$(git -C "$repo" rev-parse refs/heads/candidate)" != "$HEAD_SHA" ]]; then
+            echo 'The fetched refs differ from the event commits. Rerun on the current PR.'
+            exit 1
+          fi
+          git -C "$repo" show "$BASE_SHA:.github/forkbridge-policy.json" > "$RUNNER_TEMP/forkbridge-policy.json"
+      - name: Verify PR merge
+        id: review
+        continue-on-error: true
+        uses: kexyz254/forkbridge@db37acaa568307f2f7769d09a1fa1b8e19e1be47 # v0.4.0
+        with:
+          repository: ${{ runner.temp }}/forkbridge-pr.git
+          fork: ${{ github.event.pull_request.base.sha }}
+          upstream: ${{ github.event.pull_request.head.sha }}
+          contracts: ${{ runner.temp }}/forkbridge-policy.json
+      - name: Upload the verdict
+        if: always() && steps.review.outputs.report != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: forkbridge-pr-report
+          path: ${{ steps.review.outputs.report }}
+          if-no-files-found: error
+          retention-days: 14
+      - name: Fail the review job when verification did not pass
+        if: steps.review.outcome != 'success' || steps.review.outputs.status != 'verified'
+        shell: bash
+        run: exit 1
+
+  publish-status:
+    if: always() && !cancelled() && github.event_name == 'pull_request_target' && github.event.pull_request.base.repo.full_name == github.repository
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      pull-requests: read
+      statuses: write
+    steps:
+      - name: Publish the verdict on the PR head
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          VERDICT: ${{ needs.verify.outputs.verdict }}
+          VERIFY_RESULT: ${{ needs.verify.result }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$GITHUB_SERVER_URL" == https://github.com ]]
+          [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]
+          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]
+          current=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" \
+            --jq '[.state, .base.sha, .head.sha] | join(" ")')
+          if [[ "$current" != "open $BASE_SHA $HEAD_SHA" ]]; then
+            echo 'The pull request changed or closed. No status was published.'
+            exit 0
+          fi
+
+          state=failure
+          case "$VERDICT" in
+            verified)
+              if [[ "$VERIFY_RESULT" == success ]]; then
+                state=success
+                description='Declared fork requirements preserved'
+              else
+                state=error
+                description='ForkBridge verification did not complete'
+              fi
+              ;;
+            regression) description='A fork requirement would regress' ;;
+            conflict) description='The proposed merge has a conflict' ;;
+            inconclusive) description='The available evidence is inconclusive' ;;
+            *)
+              state=error
+              description='ForkBridge could not produce a verdict'
+              ;;
+          esac
+
+          gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" \
+            -f "state=$state" -f 'context=forkbridge/preflight' \
+            -f "description=$description" \
+            -f "target_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            --silent
