@@ -48,3 +48,5 @@ The caller runs from the trusted base repository using `pull_request_target`. Th
 The status publisher runs separately. It reads the current PR to check whether the base and head still match, then writes a status for the verified head. It takes a fixed verdict from the verifier rather than consuming artifacts or code from the candidate. The job has permission to read PR metadata and write commit statuses.
 
 Start with advisory review. If you later require the status in branch protection, require the branch to be up to date and use the expected status source where available. A commit status is associated with a head SHA, and the base can change after an evaluation. This workflow handles PR events on GitHub.com. It does not provide merge-queue checks. Keep the [manual review](../README.md#run-in-github-actions) for upstream refs that do not have a PR.
+
+This draft adds a harmless documentation change for the positive preflight check.
