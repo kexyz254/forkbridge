@@ -15,7 +15,7 @@ Commit `.github/forkbridge-policy.json` to your default branch. Pick a committed
 }
 ```
 
-Add `.github/workflows/forkbridge-preflight.yml` on the same branch. Replace `main` with your base branch where needed. Use a full ForkBridge commit SHA that contains `.github/workflows/pr-review.yml`.
+Add `.github/workflows/forkbridge-preflight.yml` on the same branch. Replace `main` with your base branch where needed. The example pins the reusable workflow to the reviewed ForkBridge commit.
 
 ```yaml
 name: ForkBridge Preflight
@@ -36,7 +36,7 @@ jobs:
       contents: read
       pull-requests: read
       statuses: write
-    uses: kexyz254/forkbridge/.github/workflows/pr-review.yml@REVIEWED_COMMIT_SHA
+    uses: kexyz254/forkbridge/.github/workflows/pr-review.yml@767f2e4c9198f2e1b2eb11f14d89c2359cad29bf
 ```
 
 Open or update an upstream-sync PR targeting that branch. In the PR checks, open **forkbridge/preflight** to see the verdict and download **forkbridge-pr-report**. Test it first on an update that preserves the requirement, then try it on a scratch PR that removes the file.
