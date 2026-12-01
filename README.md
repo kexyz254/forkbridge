@@ -16,6 +16,12 @@ Reviewers get a readable verdict and findings in GitHub. Agents and CI get versi
 
 [PyPI](https://pypi.org/project/forkbridge/) · [GitHub Marketplace](https://github.com/marketplace/actions/forkbridge) · [Get help checking your first upstream update](https://github.com/kexyz254/forkbridge/issues/3)
 
+## Free and hosted
+
+**Free and self-managed.** Run the Apache-2.0 CLI, local MCP server, or GitHub Actions workflows in your own environment. [Get started](#quick-start)
+
+**Hosted pilot.** Request a managed check for a public upstream-sync PR. We're developing a paid service for teams that want ForkBridge to run checks and deliver evidence for them. [Compare plans and request a pilot](docs/plans.md)
+
 ## Quick start
 
 Requires Python 3.11+ and Git 2.38+ with `merge-tree --write-tree` support. Start in a trusted local checkout of your fork with complete history. Pick one tracked file your fork depends on, such as a workflow or config file.
