@@ -14,6 +14,7 @@ jobs:
       contents: read
     outputs:
       verdict: ${{ steps.review.outputs.status }}
+      controls: ${{ steps.controls.outputs.status }}
     steps:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
@@ -48,6 +49,45 @@ jobs:
             exit 1
           fi
           git -C "$repo" show "$BASE_SHA:.github/forkbridge-policy.json" > "$RUNNER_TEMP/forkbridge-policy.json"
+      - name: Identify incoming changes to review controls
+        id: controls
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          repo="$RUNNER_TEMP/forkbridge-pr.git"
+          if merge_bases=$(git -C "$repo" merge-base --all "$BASE_SHA" "$HEAD_SHA"); then
+            status=unchanged
+            while IFS= read -r merge_base; do
+              if git -C "$repo" diff --quiet --no-ext-diff --no-textconv --no-renames \
+                "$merge_base" "$HEAD_SHA" -- .github/forkbridge-policy.json \
+                .github/workflows/ .github/actions/ .github/CODEOWNERS CODEOWNERS docs/CODEOWNERS; then
+                continue
+              else
+                result=$?
+                if [[ "$result" != 1 ]]; then exit "$result"; fi
+                status=review_required
+                break
+              fi
+            done <<< "$merge_bases"
+          else
+            result=$?
+            if [[ "$result" != 1 ]]; then exit "$result"; fi
+            status=unavailable
+          fi
+
+          printf 'status=%s\n' "$status" >> "$GITHUB_OUTPUT"
+          printf '{"schema_version":1,"base_oid":"%s","head_oid":"%s","status":"%s"}\n' \
+            "$BASE_SHA" "$HEAD_SHA" "$status" > "$RUNNER_TEMP/forkbridge-review-controls.json"
+          case "$status" in
+            review_required)
+              printf '### Review control changes\n\nThe incoming changes touch ForkBridge policy, GitHub Actions, or CODEOWNERS. A maintainer should review these changes separately from the fork requirement verdict.\n\n' >> "$GITHUB_STEP_SUMMARY"
+              ;;
+            unavailable)
+              printf '### Review controls unavailable\n\nThe base and head have no common ancestor.\n\n' >> "$GITHUB_STEP_SUMMARY"
+              ;;
+          esac
       - name: Verify PR merge
         id: review
         continue-on-error: true
@@ -63,6 +103,14 @@ jobs:
         with:
           name: forkbridge-pr-report
           path: ${{ steps.review.outputs.report }}
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload the review control result
+        if: always() && steps.controls.outputs.status != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: forkbridge-review-controls
+          path: ${{ runner.temp }}/forkbridge-review-controls.json
           if-no-files-found: error
           retention-days: 14
       - name: Fail the review job when verification did not pass
@@ -86,6 +134,7 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           VERDICT: ${{ needs.verify.outputs.verdict }}
+          REVIEW_CONTROLS: ${{ needs.verify.outputs.controls }}
           VERIFY_RESULT: ${{ needs.verify.result }}
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -102,7 +151,10 @@ jobs:
           state=failure
           case "$VERDICT" in
             verified)
-              if [[ "$VERIFY_RESULT" == success ]]; then
+              if [[ "$VERIFY_RESULT" == success && "$REVIEW_CONTROLS" == review_required ]]; then
+                state=success
+                description='Requirements preserved. Review policy, workflows, or CODEOWNERS.'
+              elif [[ "$VERIFY_RESULT" == success && "$REVIEW_CONTROLS" == unchanged ]]; then
                 state=success
                 description='Declared fork requirements preserved'
               else
