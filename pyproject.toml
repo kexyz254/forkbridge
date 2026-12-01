@@ -27,4 +27,4 @@ Repository = "https://github.com/kexyz254/forkbridge"
 where = ["src"]
 
 [tool.pytest.ini_options]
-pythonpath = ["src"]
+pythonpath = ["src", "."]

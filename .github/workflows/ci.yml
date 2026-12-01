@@ -32,6 +32,11 @@ jobs:
           python -m pip install build twine
           python -m build
           python -m twine check --strict dist/*
+      - name: Build and smoke-test the hosted pilot image
+        run: |
+          docker build -f hosted/Dockerfile -t forkbridge-pilot .
+          docker run --rm --network none --read-only --cap-drop=ALL \
+            --security-opt=no-new-privileges forkbridge-pilot --help
       - name: Smoke-test the installed wheel
         run: |
           python -m pip install --no-deps dist/*.whl

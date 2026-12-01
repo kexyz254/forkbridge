@@ -1,0 +1,26 @@
+name: Request a ForkBridge hosted pilot
+description: Request one managed, advisory check on a public upstream-sync pull request.
+title: "Hosted pilot: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This request is public. Use a public pull request and public file path. Keep secrets and private repository details out of the form.
+  - type: input
+    id: pull-request
+    attributes:
+      label: Public GitHub pull request
+      placeholder: https://github.com/OWNER/REPO/pull/123
+    validations:
+      required: true
+  - type: input
+    id: required-file
+    attributes:
+      label: One file your fork must keep
+      placeholder: .github/workflows/deploy.yml
+    validations:
+      required: true
+  - type: textarea
+    id: review
+    attributes:
+      label: What do you check manually before merging upstream?
