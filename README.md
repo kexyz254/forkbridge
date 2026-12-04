@@ -152,15 +152,22 @@ The server exposes `verify_merge(fork_oid, upstream_oid)` and returns the same s
 
 ## Try the regression demo
 
-With ForkBridge installed, clone the example and run it.
+This demo creates its own scratch Git repository. It does not touch your own fork. **The demo is supposed to report `regression` and exit with code `10`.** That means ForkBridge caught the intentional break, not that installation failed.
+
+With Python 3.11+ and Git 2.38+ available, run these from a directory that does not already contain a `forkbridge` checkout. Install in a virtual environment if your system Python is externally managed.
 
 ```sh
+python -m pip install forkbridge
 git clone --depth 1 https://github.com/kexyz254/forkbridge.git
 cd forkbridge
 python examples/demo.py
 ```
 
-This generates a synthetic Git fork whose upstream change merges cleanly yet disables a required feature. Expected exit status: `10`. The example prints the full JSON report. The [trading-platform case study](docs/trading-platform-case-study.md) reproduces a real branch conflict, rechecks a scratch resolution, and links to the first live CI run. The [yt-dlp case study](docs/case-study.md) replays two updates from a separate upstream history. If you try ForkBridge on your own fork, [share your first result](https://github.com/kexyz254/forkbridge/issues/3).
+In the JSON output, look for the top-level `status: regression` and the `feature-enabled` contract in `config.json`. Its baseline is `pass`, but its candidate is `fail`: Git can merge cleanly, yet the proposed merge changes `enabled` from `true` to `false`.
+
+Next, [check one file or setting in your own fork](#quick-start). If you try it, [share your first verdict or where you got stuck](https://github.com/kexyz254/forkbridge/issues/3).
+
+For real-world examples, see the [trading-platform case study](docs/trading-platform-case-study.md) and the [yt-dlp case study](docs/case-study.md).
 
 ## Development
 
